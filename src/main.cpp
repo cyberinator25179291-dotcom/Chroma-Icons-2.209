@@ -150,6 +150,8 @@ class $modify(MyBaseGameLayer, GJBaseGameLayer) {
     void resetPlayer() {
         GJBaseGameLayer::resetPlayer();
         timewarp = 1;
+        if (m_level)
+            progress = m_level->m_normalPercent.value();
     }
 };
 
@@ -160,7 +162,7 @@ class $modify(GameLayer, PlayLayer) {
         float is_globed = false;
     };
     // reset phase and tell mod central the level type in init
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
         m_fields->is_globed = Loader::get()->isModLoaded("dankmeme.globed2") && !level->isPlatformer();
         // reset phase
         lvlphase = 0;
@@ -173,7 +175,7 @@ class $modify(GameLayer, PlayLayer) {
         reset.clear();
         // progress
         progress = level->m_normalPercent.value();
-        return PlayLayer::init(level, useReplay, dontCreateObjects);
+        return PlayLayer::init(level, dontCreateObjects);
     }
 
     // edit phase

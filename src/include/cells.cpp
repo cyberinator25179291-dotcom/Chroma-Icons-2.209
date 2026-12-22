@@ -80,10 +80,10 @@ bool WarnCell::init() {
 
     auto hintConfirm = CCLabelBMFont::create(
         "I know what this mod means to record submission, never pop it again.",
-        "ErasLight.fnt"_spr, 400.f, CCTextAlignment::kCCTextAlignmentCenter);
+        "ErasWhite.fnt"_spr, 400.f, CCTextAlignment::kCCTextAlignmentCenter);
     hintConfirm->setPosition(CCPoint(210.f, 72.f));
     hintConfirm->setColor(ccc3(255, 255, 0));
-    hintConfirm->setScale(0.6);
+    hintConfirm->setScale(0.35);
     this->addChild(hintConfirm);
 
     auto labRemind = CCLabelBMFont::create("YES THIS TIME", "ErasBold.fnt"_spr, 200.f, CCTextAlignment::kCCTextAlignmentCenter);
@@ -95,10 +95,10 @@ bool WarnCell::init() {
 
     auto hintRemind = CCLabelBMFont::create(
         "Yes for now but please still remind me next time.",
-        "ErasLight.fnt"_spr, 400.f, CCTextAlignment::kCCTextAlignmentCenter);
+        "ErasWhite.fnt"_spr, 400.f, CCTextAlignment::kCCTextAlignmentCenter);
     hintRemind->setPosition(CCPoint(210.f, 40.f));
     hintRemind->setColor(ccc3(255, 255, 0));
-    hintRemind->setScale(0.6);
+    hintRemind->setScale(0.35);
     this->addChild(hintRemind);
 
     auto labEscape = CCLabelBMFont::create("EXIT", "ErasBold.fnt"_spr, 200.f, CCTextAlignment::kCCTextAlignmentCenter);
@@ -111,10 +111,10 @@ bool WarnCell::init() {
 
     auto hintEscape = CCLabelBMFont::create(
         "Quit right now and tell the list team I not ever clicked the Chroma Icons button.",
-        "ErasLight.fnt"_spr, 400.f, CCTextAlignment::kCCTextAlignmentCenter);
+        "ErasWhite.fnt"_spr, 400.f, CCTextAlignment::kCCTextAlignmentCenter);
     hintEscape->setPosition(CCPoint(210.f, 8.f));
     hintEscape->setColor(ccc3(255, 255, 0));
-    hintEscape->setScale(0.6);
+    hintEscape->setScale(0.35);
     this->addChild(hintEscape);
 
     return true;
@@ -757,9 +757,19 @@ bool ColorValueCell::init(int type) {
     this->m_inputer = TextInput::create(50.f, rgbLabels[type].c_str(), "ErasBold.fnt"_spr);
     this->m_inputer->setPosition(CCPoint(140.f, 10.f));
     this->m_inputer->setFilter("1234567890");
+    this->m_inputer->setNumericMode(true);
     this->m_inputer->setMaxCharCount(3);
-    this->m_inputer->setDelegate(this);
-    this->m_inputer->getChildByType<NineSlice>(0)->setVisible(false);
+    this->m_inputer->setCallback([this](std::string const& input) {
+        this->onTextChanged(input);
+    });
+    this->m_inputer->setEnterCallback([this](std::string const& input) {
+        this->onTextClosed(input);
+    });
+    this->m_inputer->setFocusCallback([this](TextInput::FocusState state) {
+        if (state == TextInput::FocusState::Unfocused && this->m_inputer)
+            this->onTextClosed(this->m_inputer->getString());
+    });
+    this->m_inputer->hideBG();
     this->m_inputer->setScale(0.9);
     this->m_inputer->setID("text-input");
     this->addChild(this->m_inputer);
@@ -781,20 +791,18 @@ bool ColorValueCell::init(int type) {
     return true;
 }
 
-void ColorValueCell::textChanged(CCTextInputNode* p) {
-    std::string input = p->getString();
-    if (input != "") {
-        this->m_value = numFromString<int>(input).unwrapOr(255);
-        this->m_value = this->m_value > 255 ? 255 : this->m_value;
+void ColorValueCell::onTextChanged(std::string const& input) {
+    if (!input.empty()) {
+        this->m_value = std::clamp(numFromString<int>(input).unwrapOr(255), 0, 255);
         m_slider->setValue(this->Val2Slider(this->m_value));
         Signal<int>("color-" + rgbLabels[this->m_type]).send(this->m_value);
     }
 }
 
-void ColorValueCell::textInputClosed(CCTextInputNode* p) {
-    std::string input = p->getString();
-    this->m_value = numFromString<float>(input).unwrapOr(this->m_value);
-    p->setString(input);
+void ColorValueCell::onTextClosed(std::string const& input) {
+    this->m_value = std::clamp(numFromString<int>(input).unwrapOr(this->m_value), 0, 255);
+    if (this->m_inputer)
+        this->m_inputer->setString(numToString(this->m_value));
     Signal<int>("color-" + rgbLabels[this->m_type]).send(this->m_value);
 }
 
@@ -837,8 +845,12 @@ void ColorValueCell::Fade(bool in) {
     BaseCell::Fade(in);
     fadeSlider(this->m_slider, in);
 
-    this->m_inputer->getChildByType<CCTextInputNode>(0)->getChildByType<CCLabelBMFont>(0)->runAction(
-        CCEaseExponentialOut::create(CCFadeTo::create(ANIM_TIME_M, 255 * in)));     
+    if (this->m_inputer) {
+        if (auto lbl = this->m_inputer->getContentLabel())
+            lbl->runAction(CCEaseExponentialOut::create(CCFadeTo::create(ANIM_TIME_M, 255 * in)));
+        if (auto ph = this->m_inputer->getPlaceholderLabel())
+            ph->runAction(CCEaseExponentialOut::create(CCFadeTo::create(ANIM_TIME_M, 150 * in)));
+    }
 }
 
 bool ColorHexCell::init() {
@@ -858,8 +870,10 @@ bool ColorHexCell::init() {
     this->m_inputer->setPosition(CCPoint(95.f, 10.f));
     this->m_inputer->setFilter("1234567890ABCDEFabcdef");
     this->m_inputer->setMaxCharCount(6);
-    this->m_inputer->setDelegate(this);
-    this->m_inputer->getChildByType<NineSlice>(0)->setVisible(false);
+    this->m_inputer->setCallback([this](std::string const& input) {
+        this->onTextChanged(input);
+    });
+    this->m_inputer->hideBG();
     this->m_inputer->setID("text-input");
     this->m_inputer->setScale(0.9);
     this->addChild(this->m_inputer);
@@ -875,16 +889,20 @@ bool ColorHexCell::init() {
 }
 
 // update value from text input
-void ColorHexCell::textChanged(CCTextInputNode* p) {
-    this->m_str = p->getString();
-    if (auto color = cc3bFromHexString(p->getString(), true))
+void ColorHexCell::onTextChanged(std::string const& input) {
+    this->m_str = input;
+    if (auto color = cc3bFromHexString(input, true))
         Signal<ccColor3B>("color-hex").send(color.unwrap());
 }
 
 void ColorHexCell::Fade(bool in) {
     BaseCell::Fade(in);
-    this->m_inputer->getChildByType<CCTextInputNode>(0)->getChildByType<CCLabelBMFont>(0)->runAction(
-        CCEaseExponentialOut::create(CCFadeTo::create(ANIM_TIME_M, 255 * in)));     
+    if (this->m_inputer) {
+        if (auto lbl = this->m_inputer->getContentLabel())
+            lbl->runAction(CCEaseExponentialOut::create(CCFadeTo::create(ANIM_TIME_M, 255 * in)));
+        if (auto ph = this->m_inputer->getPlaceholderLabel())
+            ph->runAction(CCEaseExponentialOut::create(CCFadeTo::create(ANIM_TIME_M, 150 * in)));
+    }
 }
 
 void ColorHexCell::setColorValue(ccColor3B const& color) {

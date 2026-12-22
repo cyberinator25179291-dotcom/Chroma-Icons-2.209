@@ -191,7 +191,7 @@ ccColor3B getChroma(ChromaPattern const& setup, ccColor3B const& defaultVal, flo
         for (pairpos r : setup.gradient) {
             // currently not reached the first checkpoint
             if (r.first > phase) {
-                if (r == *setup.progress.begin()) {
+                if (r == *setup.gradient.begin()) {
                     pairpos illu = std::make_pair(setup.gradient.rbegin()->first - 360, setup.gradient.rbegin()->second);
                     return getGradient(phase, illu, r);
                 }

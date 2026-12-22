@@ -9,7 +9,8 @@ std::map<PlayerObject*, bool> reset;
 // process some init animation
 void ChromaLayer::show() {
     // no i donot need it
-    this->getChildByType<CCLayer>(0)->setVisible(false);
+    if (this->m_mainLayer)
+        this->m_mainLayer->setVisible(false);
     // fade the bg from 0 to 120
     this->setOpacity(0);
     #ifdef GEODE_IS_WINDOWS
@@ -180,9 +181,11 @@ void ChromaLayer::makeHintPopup(std::string title, std::string content, float he
     auto mdContent = MDTextArea::create(content, ccp(333.f, height));
     mdContent->setScale(1.2);
     if (opts["dark-theme"])
-        mdContent->getChildByType<NineSlice>(0)->setColor(ccc3(255, 255, 255));
+        if (auto bg = mdContent->getChildByType<NineSlice>(0))
+            bg->setColor(ccc3(255, 255, 255));
     //mdContent->getScrollLayer()->m_disableMovement = true;
-    mdContent->getScrollLayer()->setTouchEnabled(false);
+    if (auto scroll = mdContent->getScrollLayer())
+        scroll->setTouchEnabled(false);
     mdContent->setID("md");
     log::debug("will add child");
     m_menuHint->addChild(mdContent);
@@ -344,7 +347,7 @@ void ChromaLayer::installRadios() {
         switch (warn) {
         // never remind
         case 2:
-            Mod::get()->setSavedValue("notified", true);
+            Mod::get()->setSavedValue("notify", false);
         // remind next time
         case 1:
             m_pages.pop_back();
@@ -437,9 +440,9 @@ void ChromaLayer::installRadios() {
         return ListenerResult::Stop;
     }));
 
-    this->m_radios.push_back(Signal<int>("color-b").listen([this] (int b) -> ListenerResult {
-        this->m_crtColor.r = b;
-        this->refreshColorPage(b);
+    this->m_radios.push_back(Signal<int>("color-B").listen([this] (int b) -> ListenerResult {
+        this->m_crtColor.b = b;
+        this->refreshColorPage(1);
         return ListenerResult::Stop;
     }));
 

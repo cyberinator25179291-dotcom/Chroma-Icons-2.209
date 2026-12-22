@@ -118,7 +118,7 @@ struct matjson::Serialize<ChromaPattern> {
                 .unwrapOr(ccc3(255,255,255)),
             .phase = value.contains("phase") ? ((int)value["phase"].asInt().unwrapOr(0)) % 360 : 0, 
             .satu = value.contains("saturation") ? ((int)value["saturation"].asInt().unwrapOr(50)) % 101 : 50,
-            .brit = value.contains("brightness") ? ((int)value["brighttness"].asInt().unwrapOr(100)) % 101 : 100,
+            .brit = value.contains("brightness") ? ((int)value["brightness"].asInt().unwrapOr(100)) % 101 : 100,
             .rev = value.contains("reverse") ? value["reverse"].asBool().unwrapOr(false) : false,
             .gradient = value.contains("gradient") ? MapfromJson(value["gradient"], 180, 360) : mapline({{0, ccc3(255, 255, 255)}, {180, ccc3(255, 255, 255)}}),
             .progress = value.contains("progress") ? MapfromJson(value["progress"], 100, 101) : mapline({{0, ccc3(255, 255, 255)}, {100, ccc3(255, 255, 255)}}),

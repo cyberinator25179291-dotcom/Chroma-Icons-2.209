@@ -267,7 +267,7 @@ public:
     }
 };
 
-class ColorValueCell : public BaseCell, public TextInputDelegate, public SliderDelegate {
+class ColorValueCell : public BaseCell, public SliderDelegate {
 protected:
     // value
     int m_value = 255;
@@ -279,9 +279,9 @@ protected:
     // init
     bool init(int type);
     // update value from text input
-    void textChanged(CCTextInputNode* p) override;
+    void onTextChanged(std::string const& input);
     // check value > max case
-    void textInputClosed(CCTextInputNode* p) override;
+    void onTextClosed(std::string const& input);
     // change chroma frequency by slider
     inline void onSlider(CCObject*);
     void sliderBegan(Slider *p) override;
@@ -305,7 +305,7 @@ public:
     }
 };
 
-class ColorHexCell : public BaseCell, public TextInputDelegate {
+class ColorHexCell : public BaseCell {
 protected:
     std::string m_str = "FFFFFF";
     CCLabelBMFont* m_label;
@@ -314,7 +314,7 @@ protected:
     // init
     bool init() override;
     // update value from text input
-    void textChanged(CCTextInputNode* p) override;
+    void onTextChanged(std::string const& input);
 public:
     void Fade(bool in) override;
     void setColorValue(ccColor3B const& color);

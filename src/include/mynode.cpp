@@ -1,5 +1,6 @@
 #include "mynode.hpp"
-#include "hiimjustin000.more_icons/include/MoreIcons.hpp"
+#define MORE_ICONS_EVENTS
+#include <hiimjustin000.more_icons/MoreIcons.hpp>
 
 extern std::map<short, ChromaPattern> setups;
 extern std::map<std::string, bool> opts;
@@ -246,7 +247,17 @@ bool SliderBundleBase::init(std::string topic, const char* title, float value, f
     this->m_inputer->setPosition(CCPoint(inputerPosX, 10.f));
     this->m_inputer->setScale(inputerScale);
     this->m_inputer->setFilter(fmt::format("1234567890{}{}", this->m_precision ? "." : "", this->m_min < 0 ? "-" : ""));
-    this->m_inputer->setDelegate(this);
+    this->m_inputer->setNumericMode(true);
+    this->m_inputer->setCallback([this](std::string const& input) {
+        this->onTextChanged(input);
+    });
+    this->m_inputer->setEnterCallback([this](std::string const& input) {
+        this->onTextClosed(input);
+    });
+    this->m_inputer->setFocusCallback([this](TextInput::FocusState state) {
+        if (state == TextInput::FocusState::Unfocused && this->m_inputer)
+            this->onTextClosed(this->m_inputer->getString());
+    });
     //m_inputer->getChildByType<CCScale9Sprite>(0)->setVisible(false);
     this->m_inputer->setID("text-input");
     this->addChild(this->m_inputer);
@@ -300,9 +311,14 @@ void SliderBundleBase::setVal(float value, short mode) {
 void SliderBundleBase::helpFade(bool in) {
     if (m_slider != nullptr)
         fadeSlider(m_slider, in);
-    if (m_inputer != nullptr)
-        m_inputer->getChildByType<CCTextInputNode>(0)->getChildByType<CCLabelBMFont>(0)->runAction(
-            CCEaseExponentialOut::create(CCFadeTo::create(ANIM_TIME_M, 255*in)));
+    if (m_inputer != nullptr) {
+        if (auto lbl = m_inputer->getContentLabel())
+            lbl->runAction(CCEaseExponentialOut::create(CCFadeTo::create(ANIM_TIME_M, 255 * in)));
+        if (auto ph = m_inputer->getPlaceholderLabel())
+            ph->runAction(CCEaseExponentialOut::create(CCFadeTo::create(ANIM_TIME_M, 150 * in)));
+        if (auto bg = m_inputer->getBGSprite())
+            bg->runAction(CCEaseExponentialOut::create(CCFadeTo::create(ANIM_TIME_M, 90 * in)));
+    }
 }
 
 bool SpeedSliderBundle::init() {
@@ -507,7 +523,7 @@ void ScrollLayerPlus::Transition(bool in, int move) {
             realCL->setPositionY(move > 5 ? 210.f - 40.f * move : 0.f);
         else
             // options
-            this->moveToTop();
+            this->scrollToTop();
     }
     // animation
     int m = this->getTag();

@@ -121,7 +121,7 @@ public:
 };*/
 
 // a node with feedback logic design of a slider + input
-class SliderBundleBase : public CCMenu, public TextInputDelegate, public SliderDelegate {
+class SliderBundleBase : public CCMenu, public SliderDelegate {
 protected:
     // topic
     std::string m_topic;
@@ -153,14 +153,16 @@ protected:
         std::function<float (float)> toSlider, std::function<float (float)> fromSlider);
 public:
     // update value from text input
-    void textChanged(CCTextInputNode* p) override {
-        std::string input = p->getString();
-        this->setVal(std::clamp(numFromString<float>(input, this->m_precision).unwrapOr(this->m_value), 0.f, 1.f));
+    void onTextChanged(std::string const& input) {
+        if (auto parsed = numFromString<float>(input)) {
+            this->m_value = std::clamp(parsed.unwrap(), this->m_min, this->m_max);
+            this->setVal(this->m_value, 1);
+        }
     }
     // check value > max case
-    void textInputClosed(CCTextInputNode* p) override {
-        std::string input = p->getString();
-        this->setVal(std::clamp(numFromString<float>(input, this->m_precision).unwrapOr(this->m_value), this->m_min, this->m_max));
+    void onTextClosed(std::string const& input) {
+        auto parsed = numFromString<float>(input).unwrapOr(this->m_value);
+        this->setVal(std::clamp(parsed, this->m_min, this->m_max));
         this->postEvent();
     }
     // change chroma frequency by slider
@@ -330,7 +332,10 @@ public:
         m_contentLayer = MyContentLayer::create(rect.size.width, rect.size.height);
         m_contentLayer->setID("content-layer");
         m_contentLayer->setAnchorPoint({ 0, 0 });
-        this->addChild(m_contentLayer);
+        if (auto clip = this->getClippingNode())
+            clip->addChild(m_contentLayer);
+        else
+            this->addChild(m_contentLayer);
 
         this->setMouseEnabled(true);
         this->setTouchEnabled(true);
